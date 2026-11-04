@@ -6,7 +6,7 @@
          xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern"
          xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
          mc:Ignorable="d"
-         Title="希沃云课件" Height="680" Width="1040" MinWidth="850" MinHeight="550"
+         Title="云课件与文档" Height="680" Width="1040" MinWidth="850" MinHeight="550"
          WindowStartupLocation="CenterScreen"
          ResizeMode="CanResize"
          Topmost="True"
@@ -42,7 +42,7 @@
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                     <Image Source="pack://application:,,,/ICC.CE.ENBX;component/Resources/seewo_icon.png" 
                            Width="20" Height="20" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock Text="希沃云课件" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                    <TextBlock Text="云课件与文档" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
                 </StackPanel>
 
@@ -58,7 +58,7 @@
                     <Button x:Name="UserInfoPanel" Click="OnAccountMenuClick" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True"
                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                            Padding="6,3,10,3" Visibility="Collapsed" ToolTip="切换或管理希沃账号" AutomationProperties.Name="切换或管理希沃账号">
+                            Padding="6,3,10,3" Visibility="Collapsed" ToolTip="切换或管理云文档账号" AutomationProperties.Name="切换或管理云文档账号">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- 真实头像圆形裁剪 -->
                             <Border Width="24" Height="24" CornerRadius="12" ClipToBounds="True" Background="#E6F4FF" Margin="0,0,8,0">

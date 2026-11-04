@@ -46,6 +46,22 @@ Key entries to look for:
 
 手动联调建议：添加两个不同账号并切换；取消第三次登录；重启宿主检查当前账号；修改备注并重新登录同一账号检查合并；退出后选择保存账号；断网切换检查重试提示；下载期间检查切换限制。扫码、验证码和个人中心跳转需使用真实账号在宿主中验证。
 
+## WPS 账号与云文档
+
+在“云课件与文档”的账号管理页，“添加希沃账号”下方可选择“添加 WPS 账号”。登录在独立的 WebView2 页面中完成，直接进入金山文档工作台；若出现官网介绍页，点击“免费使用”。完成扫码或手机号登录并通过云盘账号校验后，自动保存账号并显示文件列表。
+
+WPS 视图提供文档空间选择、左侧目录树、路径导航、上一级和刷新。双击文件夹进入目录；双击文件下载到插件配置目录下的 `WpsDownloads`，校验成功后交给 Windows 默认关联程序打开，包括 Word、PowerPoint、Excel 等文件。不会转入插件的内置文档查看器，也不会自动上传本地修改。下载期间显示进度并支持取消，完成或取消后可切换账号。
+
+再次打开时先检查云端版本、大小和校验和；未变化就复用上次下载的原路径，由 PowerPoint/WPS 等关联程序处理已打开的文档。云端变化时更新本地文件；若文件正在使用而不能替换，则保存为 `文件名_yyyyMMdd-HHmmss-fff.扩展名` 并打开。之后同一版本继续复用这个新路径，避免反复产生副本。
+
+WPS 账号可与希沃账号一起保存、切换、重新登录和从此设备移除。`wps_accounts.dat` 使用 Windows 当前用户的 DPAPI 加密；各 Cookie 保留原始域、路径和有效期。每次添加账号使用独立的 `WpsLoginSessions` 浏览器目录，插件不读取 WPS 客户端或日常浏览器账号。登录过期时可从账号菜单重新添加同一 WPS 账号以更新凭据。移除账号不删除云端文件；已经下载的本地文件及登录浏览器目录保留在配置目录。
+
+当前使用已实测的 `drive.kdocs.cn` v3 空间/目录与 v5 下载接口，自动读取文件和文件夹分页，单文件下载上限 2 GiB；检查服务器提供的大小、SHA-1/SHA-256 和 Office 文件头。已用真实会话验证账号、空间、根目录及示例 DOCX 下载；独立 WPF 测试覆盖目录树、进入/返回文件夹、空间切换、下载后打开回调。完整宿主中的首次扫码和系统关联程序启动仍需交互验收。
+
+```powershell
+dotnet run --project tests/Wps/Wps.csproj -p:IccCeRoot=D:/Code/iccce-integration -p:CreateIcpx=false
+```
+
 ## Development
 
 ### Repository layout
@@ -56,6 +72,7 @@ Key entries to look for:
 - `src/Import/`: MHB import.
 - `src/Settings/`: settings model and controls.
 - `src/Seewo/`: cloud models, services and WPF UI.
+- `src/Wps/`: WPS account storage, cloud API, downloads and WPF UI.
 - `Resources/`: WPF resources; root icons and `manifest.json` are package metadata.
 - `scripts/`, `tests/`, `docs/`: development tools, verification and design notes.
 

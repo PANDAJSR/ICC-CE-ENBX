@@ -161,7 +161,7 @@ public sealed class SeewoAuthManager
         }
     }
 
-    private static void WithHostWriteAccess(string path, Action action)
+    internal static void WithHostWriteAccess(string path, Action action)
     {
         // 宿主保护会持有目录及临时文件的禁止删除句柄；整个事务必须在同一写入门闩中执行。
         var type = AppDomain.CurrentDomain.GetAssemblies()
@@ -183,7 +183,7 @@ public sealed class SeewoAuthManager
         {
             ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
         }
-        if (!executed) throw new IOException("宿主未允许写入希沃账号配置，请稍后重试。");
+        if (!executed) throw new IOException("宿主未允许写入账号配置，请稍后重试。");
     }
 
     private void PersistCore()

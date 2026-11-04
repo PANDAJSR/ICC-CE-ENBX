@@ -35,6 +35,7 @@ public partial class SeewoCloudWindow : Window
         _authManager = authManager;
         _apiClient = apiClient;
         _downloader = downloader;
+        InitializeWps();
 
         // 使用宿主配置的主题，避免继承白板操作遗留的应用级主题。
         themeService?.ApplyThemeToElement(this);
@@ -45,6 +46,7 @@ public partial class SeewoCloudWindow : Window
             _closed = true;
             _loginControl?.Dispose();
             _browserControl?.Detach();
+            DisposeWpsView();
         };
     }
 
@@ -55,6 +57,16 @@ public partial class SeewoCloudWindow : Window
 
     private async Task SwitchViewBasedOnAuthAsync()
     {
+        if (_plugin.Settings.CloudAccountProvider == "")
+        {
+            ShowAccountManager();
+            return;
+        }
+        if (_plugin.Settings.CloudAccountProvider == "wps" && _wpsAccounts.Current is { } wpsAccount)
+        {
+            ShowWpsBrowser(wpsAccount);
+            return;
+        }
         if (_authManager.IsLoggedIn)
         {
             // 快速校验 Token 有效性
@@ -81,7 +93,9 @@ public partial class SeewoCloudWindow : Window
     private void ShowLoginView()
     {
         ClearContent();
+        _showingWps = false;
         _loginControl = new SeewoLoginControl(_authManager, _apiClient, _plugin.PluginConfigFolder);
+        UpdateUserUi();
         _loginControl.LoginSuccess += OnLoginSuccess;
         _loginControl.CancelRequested += () =>
         {
@@ -94,6 +108,9 @@ public partial class SeewoCloudWindow : Window
     private void ShowBrowserView()
     {
         ClearContent();
+        _showingWps = false;
+        _plugin.Settings.CloudAccountProvider = "seewo";
+        _plugin.SaveSettings();
         UpdateUserUi();
 
         _browserControl = new SeewoBrowserControl(_apiClient, _downloader);
@@ -110,6 +127,7 @@ public partial class SeewoCloudWindow : Window
     private void ClearContent()
     {
         _viewVersion++;
+        DisposeWpsView();
         _loginControl?.Dispose();
         _loginControl = null;
         if (_browserControl != null)
@@ -123,6 +141,13 @@ public partial class SeewoCloudWindow : Window
 
     private void UpdateUserUi()
     {
+        if (_showingWps && _wpsAccounts.Current is { } wps)
+        {
+            UserInfoPanel.Visibility = Visibility.Visible;
+            TextUserName.Text = wps.DisplayName;
+            ImgUserAvatar.Source = null;
+            return;
+        }
         var profile = _authManager.CurrentProfile;
         if (profile != null)
         {
@@ -171,6 +196,11 @@ public partial class SeewoCloudWindow : Window
     private bool CanChangeAccount()
     {
         if (_busy) return false;
+        if (_wpsBrowser?.IsDownloading == true)
+        {
+            MessageBox.Show(this, "下载完成或取消后可切换账号。", "WPS 账号", MessageBoxButton.OK, MessageBoxImage.Information);
+            return false;
+        }
         if (_browserControl?.IsDownloading == true)
         {
             MessageBox.Show("下载完成或取消后可切换账号。", "希沃账号", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -240,16 +270,20 @@ public partial class SeewoCloudWindow : Window
             var item = new MenuItem
             {
                 Header = CreateAccountIdentity(account, 32),
-                IsCheckable = true, IsChecked = ReferenceEquals(account, _authManager.CurrentProfile)
+                IsCheckable = true, IsChecked = !_showingWps && ReferenceEquals(account, _authManager.CurrentProfile)
             };
             item.Click += async (_, _) => await SwitchAccountAsync(account);
             if (ReferenceEquals(account, _authManager.CurrentProfile) && _browserControl != null) item.IsEnabled = false;
             menu.Items.Add(item);
         }
         menu.Items.Add(new Separator());
-        var add = new MenuItem { Header = "＋ 添加账号" };
+        AddWpsAccountMenu(menu);
+        var add = new MenuItem { Header = "＋ 添加希沃账号" };
         add.Click += (_, _) => ShowLoginView();
         menu.Items.Add(add);
+        var addWps = new MenuItem { Header = "＋ 添加 WPS 账号" };
+        addWps.Click += (_, _) => ShowWpsLogin();
+        menu.Items.Add(addWps);
         var manage = new MenuItem { Header = "管理账号" };
         manage.Click += (_, _) => ShowAccountManager();
         menu.Items.Add(manage);
@@ -268,7 +302,7 @@ public partial class SeewoCloudWindow : Window
         ClearContent();
         UpdateUserUi();
         var panel = new StackPanel { Width = 440, Margin = new Thickness(24, 40, 24, 40), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        panel.Children.Add(new TextBlock { Text = "希沃账号", FontSize = 28, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 24) });
+        panel.Children.Add(new TextBlock { Text = "云文档账号", FontSize = 28, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 24) });
         foreach (var account in OrderedAccounts().ToList())
         {
             var card = new Grid { Margin = new Thickness(0, 0, 0, 24) };
@@ -292,9 +326,13 @@ public partial class SeewoCloudWindow : Window
             card.Children.Add(actions);
             panel.Children.Add(card);
         }
+        AddWpsAccountCards(panel);
         var addButton = new Button { Content = "＋ 添加希沃账号", HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(20, 10, 20, 10), Margin = new Thickness(0, 12, 0, 0) };
         addButton.Click += (_, _) => ShowLoginView();
         panel.Children.Add(addButton);
+        var addWpsButton = new Button { Content = "＋ 添加 WPS 账号", HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(20, 10, 20, 10), Margin = new Thickness(0, 8, 0, 0) };
+        addWpsButton.Click += (_, _) => ShowWpsLogin();
+        panel.Children.Add(addWpsButton);
         MainContentContainer.Children.Add(new ScrollViewer { Content = panel, VerticalContentAlignment = VerticalAlignment.Center, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         if (refreshProfiles) _ = RefreshAccountListProfilesAsync(_viewVersion);
     }
@@ -421,6 +459,14 @@ public partial class SeewoCloudWindow : Window
     private void OnLogoutClick(object sender, RoutedEventArgs e)
     {
         if (!CanChangeAccount()) return;
+        if (_showingWps)
+        {
+            _showingWps = false;
+            _plugin.Settings.CloudAccountProvider = "";
+            _plugin.SaveSettings();
+            ShowAccountManager();
+            return;
+        }
         _authManager.Logout();
         ShowAccountManager();
     }

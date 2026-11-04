@@ -1,0 +1,17 @@
+{
+  "name": "wps-cloud-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "WPS cloud authentication and download protocol verification tool",
+  "bin": { "wps-cloud-cli": "cli.mjs" },
+  "scripts": {
+    "start": "node cli.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=22.0.0" },
+  "dependencies": {
+    "playwright-core": "1.56.1",
+    "tough-cookie": "6.0.0"
+  }
+}

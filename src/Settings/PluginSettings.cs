@@ -13,6 +13,7 @@ public sealed class PluginSettings
     public bool ClickToNextEnabled { get; set; } = true;
     public bool SwipeNavigationEnabled { get; set; } = true;
     public bool CloudLazyLoadingEnabled { get; set; } = true;
+    public string CloudAccountProvider { get; set; } = "seewo";
 
     public static PluginSettings Load(string folder)
     {
